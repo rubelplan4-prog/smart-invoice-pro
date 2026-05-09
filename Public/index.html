@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Invoice Pro | Premium</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --text: #1e293b;
+        }
+
+        body { 
+            font-family: 'Inter', system-ui, sans-serif; 
+            background: var(--bg); 
+            margin: 0; 
+            padding: 20px;
+            font-size: 12px;
+            color: var(--text);
+        }
+
+        /* মেইন বাটন */
+        .create-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .create-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* পপআপ মডাল */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            width: 400px;
+            margin: 50px auto;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-header {
+            background: #fff;
+            padding: 15px 20px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 { margin: 0; font-size: 15px; color: var(--text); }
+
+        .modal-body { padding: 20px; }
+
+        .form-group { margin-bottom: 15px; }
+
+        .form-group label { display: block; margin-bottom: 5px; font-weight: 500; color: #64748b; }
+
+        input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 12px;
+            box-sizing: border-box;
+            transition: 0.2s;
+        }
+
+        input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        /* ডাইনামিক আইটেম রো */
+        .item-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .item-row { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+        
+        .item-name { flex: 2; }
+        .item-price { flex: 1; }
+
+        /* স্পিনার বা প্লাস বাটন */
+        .add-item-btn {
+            background: #f1f5f9;
+            color: var(--primary);
+            width: 30px; height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 14px;
+        }
+
+        .add-item-btn:hover { background: var(--primary); color: white; }
+
+        .remove-btn { color: #cbd5e1; cursor: pointer; transition: 0.2s; }
+        .remove-btn:hover { color: var(--danger); }
+
+        .modal-footer {
+            padding: 15px 20px;
+            background: #f8fafc;
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .btn-save { background: var(--primary); color: white; }
+        .btn-cancel { background: #e2e8f0; color: #475569; }
+
+    </style>
+</head>
+<body>
+
+    <button class="create-btn" onclick="toggleModal(true)">
+        <i class="fas fa-plus"></i> Create New Invoice
+    </button>
+
+    <!-- Modal Structure -->
+    <div id="invoiceModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-invoice"></i> Smart Invoice Pro</h3>
+                <i class="fas fa-times" style="cursor:pointer; color:#94a3b8" onclick="toggleModal(false)"></i>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Customer Details</label>
+                    <input type="text" id="custName" placeholder="Full Name">
+                </div>
+
+                <div class="item-list-header">
+                    <label>Items & Pricing</label>
+                    <div class="add-item-btn" onclick="addItem()" title="Add Field">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                </div>
+
+                <div id="itemsList">
+                    <div class="item-row">
+                        <input type="text" placeholder="Item/Service name" class="in-item">
+                        <input type="number" placeholder="৳ Price" class="in-price">
+                        <i class="fas fa-minus-circle remove-btn" onclick="this.parentElement.remove()"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="toggleModal(false)">Discard</button>
+                <button class="btn btn-save" onclick="processInvoice()">Confirm & Save</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(show) {
+            document.getElementById('invoiceModal').style.display = show ? 'block' : 'none';
+        }
+
+        function addItem() {
+            const container = document.getElementById('itemsList');
+            const div = document.createElement('div');
+            div.className = 'item-row';
+            div.innerHTML = `
+                <input type="text" placeholder="Item/Service name" class="in-item">
+                <input type="number" placeholder="৳ Price" class="in-price">
+                <i class="fas fa-minus-circle remove-btn" onclick="this.parentElement.remove()"></i>
+            `;
+            container.appendChild(div);
+        }
+
+        async function processInvoice() {
+            const name = document.getElementById('custName').value;
+            const items = [];
+            let total = 0;
+
+            document.querySelectorAll('.item-row').forEach(row => {
+                const itemName = row.querySelector('.in-item').value;
+                const price = parseFloat(row.querySelector('.in-price').value) || 0;
+                if(itemName) {
+                    items.push({ name: itemName, price: price });
+                    total += price;
+                }
+            });
+
+            if(!name || items.length === 0) {
+                alert("Please complete the form!"); return;
+            }
+
+            const response = await fetch('/api/save-invoice', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ customerName: name, amount: total, items: items })
+            });
+
+            const res = await response.json();
+            if(res.success) {
+                alert("Invoice Generated Successfully!");
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>

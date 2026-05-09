@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Smart Invoice Pro - Popup</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; font-size: 12px; }
+        
+        /* মেইন বাটন */
+        .btn-open { background: #1a73e8; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+
+        /* পপআপ ব্যাকগ্রাউন্ড */
+        .modal { display: none; position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        
+        /* পপআপ বক্স */
+        .modal-content { background: white; margin: 10% auto; padding: 20px; width: 350px; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        
+        h3 { margin-top: 0; color: #333; font-size: 14px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
+        
+        input { width: 100%; padding: 6px; margin: 5px 0; border: 1px solid #ccc; border-radius: 3px; font-size: 12px; box-sizing: border-box; }
+        
+        /* স্পিনার স্টাইল (প্লাস আইকন) */
+        .spinner-add { 
+            display: inline-block; width: 25px; height: 25px; background: #34a853; color: white; 
+            text-align: center; line-height: 25px; border-radius: 50%; cursor: pointer; 
+            font-size: 18px; font-weight: bold; margin: 10px 0;
+        }
+
+        .item-row { display: flex; gap: 5px; margin-bottom: 5px; }
+        .item-row input { flex: 1; }
+
+        .btn-group { display: flex; gap: 10px; margin-top: 15px; }
+        .btn-save { background: #1a73e8; color: white; border: none; flex: 1; padding: 8px; border-radius: 3px; cursor: pointer; }
+        .btn-close { background: #d93025; color: white; border: none; padding: 8px; border-radius: 3px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<button class="btn-open" onclick="openModal()">+ Create Invoice</button>
+
+<!-- পপআপ উইন্ডো -->
+<div id="invoiceModal" class="modal">
+    <div class="modal-content">
+        <h3>Create New Invoice</h3>
+        
+        <label>Customer Name</label>
+        <input type="text" id="custName" placeholder="Enter Name">
+
+        <div id="itemsContainer">
+            <label>Items List</label>
+            <div class="item-row">
+                <input type="text" placeholder="Item Name" class="item-name">
+                <input type="number" placeholder="Price" class="item-price">
+            </div>
+        </div>
+
+        <!-- স্পিনার/প্লাস বাটন ফিল্ড অ্যাড করার জন্য -->
+        <div class="spinner-add" onclick="addItemField()">+</div>
+
+        <div class="btn-group">
+            <button class="btn-close" onclick="closeModal()">Cancel</button>
+            <button class="btn-save" onclick="saveInvoice()">Save Invoice</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const modal = document.getElementById("invoiceModal");
+
+    function openModal() { modal.style.display = "block"; }
+    function closeModal() { modal.style.display = "none"; }
+
+    // স্পিনারে ক্লিক করলে নতুন ইনপুট ফিল্ড আসবে
+    function addItemField() {
+        const container = document.getElementById("itemsContainer");
+        const newRow = document.createElement("div");
+        newRow.className = "item-row";
+        newRow.innerHTML = `
+            <input type="text" placeholder="Item Name" class="item-name">
+            <input type="number" placeholder="Price" class="item-price">
+        `;
+        container.appendChild(newRow);
+    }
+
+    async function saveInvoice() {
+        const name = document.getElementById('custName').value;
+        const itemNames = document.querySelectorAll('.item-name');
+        const itemPrices = document.querySelectorAll('.item-price');
+        
+        let total = 0;
+        let items = [];
+
+        itemNames.forEach((item, index) => {
+            const price = parseFloat(itemPrices[index].value) || 0;
+            if(item.value) {
+                items.push({ name: item.value, price: price });
+                total += price;
+            }
+        });
+
+        if(!name || items.length === 0) {
+            alert("Please fill name and at least one item!");
+            return;
+        }
+
+        const response = await fetch('/api/save-invoice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+                customerName: name, 
+                amount: total,
+                items: items 
+            })
+        });
+
+        const result = await response.json();
+        if(result.success) {
+            alert('Success! Invoice ID: ' + result.id);
+            location.reload(); // পেজ রিফ্রেশ করে ফর্ম ক্লিয়ার করা
+        }
+    }
+</script>
+
+</body>
+</html>
